@@ -12,12 +12,56 @@ let session,
   dates,
   month,
   busy = false;
-async function api(path, data) {
-  const auth = path.startsWith("/auth");
-  if (!auth && session.expires_at < Date.now() / 1000 + 30)
-    session = await api("/auth/v1/token?grant_type=refresh_token", {
-      refresh_token: session.refresh_token,
+const storageKey = "sururl.daydose.session";
+function storedSession() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return saved?.refresh_token && saved.access_token ? saved : null;
+  } catch {
+    return null;
+  }
+}
+function remember({ access_token, refresh_token, expires_at, user }) {
+  session = { access_token, refresh_token, expires_at, id: user?.id };
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(session));
+  } catch {
+    $("status").textContent =
+      "Browser storage is unavailable. Sign-in will last for this tab only.";
+  }
+}
+function forget() {
+  session = null;
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {}
+  location.reload();
+}
+async function renew(failedToken) {
+  const update = async () => {
+    const saved = storedSession();
+    if (saved && saved.id === session.id) session = saved;
+    if (
+      failedToken
+        ? session.access_token !== failedToken
+        : session.expires_at > Date.now() / 1000 + 60
+    )
+      return;
+    const token = session.refresh_token;
+    const next = await api("/auth/v1/token?grant_type=refresh_token", {
+      refresh_token: token,
     });
+    if (session?.refresh_token === token) remember(next);
+  };
+  return navigator.locks
+    ? navigator.locks.request(storageKey, update)
+    : update();
+}
+async function api(path, data, retry = true) {
+  const auth = path.startsWith("/auth");
+  if (!auth && retry && !(session.expires_at > Date.now() / 1000 + 60))
+    await renew();
+  const token = session?.access_token;
   const headers = {
     apikey,
     "X-Client-Info": "daydose/1.2",
@@ -30,13 +74,23 @@ async function api(path, data) {
     body: JSON.stringify(data),
     cache: "no-store",
   });
+  if (!auth && retry && r.status === 401) {
+    await renew(token);
+    return api(path, data, false);
+  }
+  if (data?.refresh_token && [400, 401, 403].includes(r.status)) {
+    forget();
+    throw Error("Session expired.");
+  }
   if (!r.ok)
     throw Error(
-      auth
-        ? "Sign-in failed. Check your DayDose email and password."
-        : r.status === 401
-          ? "Session expired. Sign out and back in."
-          : "Request failed. Refresh to check for changes before trying again.",
+      data?.refresh_token
+        ? "Could not renew sign-in. Try Refresh."
+        : auth
+          ? "Sign-in failed. Check your DayDose email and password."
+          : r.status === 401
+            ? "Session expired. Sign out and back in."
+            : "Request failed. Refresh to check for changes before trying again.",
     );
   return r.status === 204 || path.includes("/rpc/") ? null : r.json();
 }
@@ -60,21 +114,42 @@ async function run(out, work) {
 $("login").onsubmit = (e) => {
   e.preventDefault();
   run(e.target.querySelector("output"), async () => {
-    session = await api("/auth/v1/token?grant_type=password", {
-      email: $("email").value.trim(),
-      password: $("password").value,
-    });
+    remember(
+      await api("/auth/v1/token?grant_type=password", {
+        email: $("email").value.trim(),
+        password: $("password").value,
+      }),
+    );
     $("password").value = "";
-    $("welcome").hidden = true;
-    $("planner").hidden = $("logout").hidden = false;
-    try {
-      await refresh();
-    } catch (e) {
-      $("status").textContent = e.message;
-    }
+    await showPlanner();
   });
 };
-$("logout").onclick = () => location.reload();
+async function showPlanner() {
+  $("welcome").hidden = true;
+  $("planner").hidden = $("logout").hidden = false;
+  try {
+    await refresh();
+  } catch (e) {
+    $("status").textContent = e.message;
+  }
+}
+$("logout").onclick = () => {
+  fetch(base + "/auth/v1/logout?scope=local", {
+    method: "POST",
+    keepalive: true,
+    headers: { apikey, Authorization: "Bearer " + session.access_token },
+  }).catch(() => {});
+  forget();
+};
+window.addEventListener("storage", (e) => {
+  if (e.key !== storageKey && e.key !== null) return;
+  const saved = storedSession();
+  if (!saved || !session || saved.id !== session.id) location.reload();
+  else session = saved;
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
 const labels = ["Morning", "Afternoon", "Night"];
 const slot = (t) => (t < "12:00" ? 0 : t < "18:00" ? 1 : 2);
 const periodOf = (r) => (r.reminder_time ? slot(r.reminder_time) : r.period);
@@ -361,3 +436,6 @@ $("edit").onsubmit = (e) => {
     ),
   );
 };
+session = storedSession();
+if (session) run($("login").querySelector("output"), showPlanner);
+else $("welcome").hidden = false;
