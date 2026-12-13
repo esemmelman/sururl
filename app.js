@@ -194,6 +194,7 @@ async function refresh() {
     const key = JSON.stringify([
       r.schedule_id || r.id,
       r.name,
+      r.quantity,
       r.description,
       r.instruction,
     ]);
@@ -231,6 +232,7 @@ function render() {
     edit.onclick = () => openEntry(g);
     row.append(el("b", r.name), edit);
     card.append(badge, row);
+    if (r.quantity) card.append(el("p", "Quantity: " + r.quantity));
     if (r.description) card.append(el("p", r.description));
     card.append(
       el(
@@ -273,6 +275,7 @@ function openEntry(g) {
   $("instruction").checked = !!r?.instruction;
   $("instruction").onchange();
   $("title").value = r?.name || "";
+  $("quantity").value = r?.quantity || "";
   $("notes").value = r?.description || "";
   $("times").replaceChildren();
   labels.forEach((name, i) => {
@@ -430,6 +433,7 @@ $("edit").onsubmit = (e) => {
         start_date,
         end_date,
         ...selection,
+        quantity: $("quantity").value.trim() || null,
         description: $("notes").value,
         instruction: $("instruction").checked,
       })),
