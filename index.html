@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>DayDose · Schedule</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <strong><i>+</i> DayDose</strong
+    ><button id="logout" hidden>Sign out</button>
+  </header>
+  <main>
+    <section id="welcome">
+      <div class="art">
+        <small>DAYDOSE &nbsp; / &nbsp; CARE PLANNER</small>
+        <h1>Your daily <br />care schedule</h1>
+        <p>
+          Manage medications and instructions together, synced with your DayDose
+          app.
+        </p>
+        <svg
+          preserveAspectRatio="none"
+          viewBox="0 0 460 210"
+          aria-hidden="true"
+        >
+          <circle cx="290" cy="108" r="81" fill="#ffcf74" />
+          <path fill="#7cc7b3" d="M0 59Q102 48 238 146T460 120V210H0" />
+          <path fill="#21887e" d="M0 188C189 210 296 61 460 75V210H0" />
+          <path
+            fill="#095c59"
+            d="M0 147Q102 110 261 178Q383 218 460 148V210H0"
+          />
+          <g stroke="#fff" stroke-width="5" stroke-linecap="round">
+            <path d="M86 27h21m-10-10v21M391 26h12m-6-6v12" />
+          </g>
+        </svg>
+      </div>
+      <form id="login">
+        <h2>Sign in</h2>
+        <p>Use your DayDose account.</p>
+        <label
+          >Email address<input
+            id="email"
+            type="email"
+            autocomplete="username"
+            required
+        /></label>
+        <label
+          >Password<input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button class="primary">Sign in →</button><output></output>
+      </form>
+    </section>
+    <section id="planner" hidden>
+      <div class="row">
+        <h1>My schedule</h1>
+        <button class="primary" id="add">＋ Add entry</button>
+      </div>
+      <p>
+        Refresh DayDose on your phone after changes to update its reminders.
+      </p>
+      <div class="row">
+        <select id="filter" aria-label="Entry type">
+          <option>All entries</option>
+          <option>Medication</option>
+          <option>Instruction</option></select
+        ><button id="refresh">↻ Refresh</button>
+      </div>
+      <output id="status"></output>
+      <div id="entries"></div>
+    </section>
+  </main>
+  <dialog id="editor">
+    <form id="edit">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button type="button" id="cancel" aria-label="Close">✕</button>
+      </div>
+      <label><input type="checkbox" id="instruction" /> Instruction</label>
+      <label
+        ><span id="kind">Medication name</span
+        ><input id="title" required maxlength="120"
+      /></label>
+      <label
+        >Notes (optional)<textarea
+          id="notes"
+          maxlength="2000"
+          rows="2"
+        ></textarea>
+      </label>
+      <h3>Reminder times</h3>
+      <div id="times"></div>
+      <div class="row">
+        <h3 id="count"></h3>
+        <button type="button" id="clear">Clear dates</button>
+      </div>
+      <div class="row">
+        <button type="button" id="prev" aria-label="Previous month">‹</button
+        ><b id="month"></b
+        ><button type="button" id="next" aria-label="Next month">›</button>
+      </div>
+      <div id="days"></div>
+      <p id="chosen"></p>
+      <output></output>
+      <div class="row">
+        <button type="button" id="remove">Delete</button
+        ><button class="primary">Save entry</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</html>

@@ -1,0 +1,342 @@
+const $ = (id) => document.getElementById(id),
+  el = (tag, value) => {
+    const x = document.createElement(tag);
+    x.textContent = value;
+    return x;
+  };
+const base = "https://fgomaujsdblpzxhnnqrg.supabase.co",
+  apikey = "sb_publishable_JOUqLZDnfGu_yCa6k6FVDQ_AYwpr72i";
+let session,
+  groups = [],
+  previous = [],
+  dates,
+  month,
+  busy = false;
+async function api(path, data) {
+  const auth = path.startsWith("/auth");
+  if (!auth && session.expires_at < Date.now() / 1000 + 30)
+    session = await api("/auth/v1/token?grant_type=refresh_token", {
+      refresh_token: session.refresh_token,
+    });
+  const headers = { apikey, "Content-Type": "application/json" };
+  if (!auth) headers.Authorization = "Bearer " + session.access_token;
+  const r = await fetch(base + path, {
+    headers,
+    method: data ? "POST" : "GET",
+    body: JSON.stringify(data),
+    cache: "no-store",
+  });
+  if (!r.ok)
+    throw Error(
+      auth
+        ? "Sign-in failed. Check your DayDose email and password."
+        : r.status === 401
+          ? "Session expired. Sign out and back in."
+          : "Request failed. Refresh to check for changes before trying again.",
+    );
+  return r.status === 204 || path.includes("/rpc/") ? null : r.json();
+}
+async function run(out, work) {
+  if (busy) return;
+  busy = true;
+  out.textContent = "Working…";
+  document.body.inert = true;
+  edit.inert = true;
+  try {
+    await work();
+    out.textContent = "";
+  } catch (e) {
+    out.textContent = e.message;
+  } finally {
+    busy = false;
+    document.body.inert = false;
+    edit.inert = false;
+  }
+}
+$("login").onsubmit = (e) => {
+  e.preventDefault();
+  run(e.target.querySelector("output"), async () => {
+    session = await api("/auth/v1/token?grant_type=password", {
+      email: $("email").value.trim(),
+      password: $("password").value,
+    });
+    $("password").value = "";
+    $("welcome").hidden = true;
+    $("planner").hidden = $("logout").hidden = false;
+    try {
+      await refresh();
+    } catch (e) {
+      $("status").textContent = e.message;
+    }
+  });
+};
+$("logout").onclick = () => location.reload();
+const labels = ["Morning", "Afternoon", "Night"],
+  defaults = ["09:00", "14:00", "20:00"];
+const slot = (t) => (t < "12:00" ? 0 : t < "18:00" ? 1 : 2);
+const iso = (d) =>
+  [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+const parse = (d) => new Date(d + "T12:00:00");
+const fmt = (d) =>
+  parse(d).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+const rangeText = ([a, b]) => fmt(a) + (a === b ? "" : " – " + fmt(b));
+function ranges() {
+  const spans = [];
+  for (const d of [...dates].sort()) {
+    const last = spans.at(-1),
+      tomorrow = last && parse(last[1]);
+    if (last) tomorrow.setDate(tomorrow.getDate() + 1);
+    if (last && iso(tomorrow) === d) last[1] = d;
+    else spans.push([d, d]);
+  }
+  return spans;
+}
+async function refresh() {
+  const rows = [];
+  for (;;) {
+    const page = await api(
+      "/rest/v1/surapk_medicines?select=*&order=start_date,reminder_time,id&limit=500&offset=" +
+        rows.length,
+    );
+    rows.push(...page);
+    if (page.length < 500) break;
+  }
+  const map = new Map();
+  for (const r of rows) {
+    const key = JSON.stringify([
+      r.schedule_id || r.id,
+      r.name,
+      r.description,
+      r.instruction,
+    ]);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(r);
+  }
+  // Android can edit one reminder independently. Only combine complete schedules.
+  groups = [...map.values()].flatMap((g) => {
+    const times = new Set(g.map((r) => r.reminder_time)),
+      spans = new Set(g.map((r) => [r.start_date, r.end_date].join()));
+    const unique = new Set(
+      g.map((r) => [r.start_date, r.end_date, r.reminder_time].join()),
+    );
+    return unique.size === g.length &&
+      times.size * spans.size === g.length &&
+      new Set([...times].map(slot)).size === times.size
+      ? [g]
+      : g.map((r) => [r]);
+  });
+  render();
+}
+function render() {
+  const box = $("entries");
+  box.replaceChildren();
+  for (const g of groups) {
+    const r = g[0],
+      type = r.instruction ? "Instruction" : "Medication";
+    if ($("filter").selectedIndex && $("filter").value !== type) continue;
+    const card = el("article", ""),
+      badge = el("em", type),
+      row = el("div", ""),
+      edit = el("button", "Edit");
+    if (r.instruction) badge.className = "task";
+    row.className = "row";
+    edit.onclick = () => openEntry(g);
+    row.append(el("b", r.name), edit);
+    card.append(badge, row);
+    if (r.description) card.append(el("p", r.description));
+    card.append(
+      el(
+        "p",
+        [...new Set(g.map((x) => rangeText([x.start_date, x.end_date])))].join(
+          " · ",
+        ),
+      ),
+      el(
+        "div",
+        [
+          ...new Set(
+            g.map(
+              (x) =>
+                labels[slot(x.reminder_time)] +
+                " " +
+                x.reminder_time.slice(0, 5),
+            ),
+          ),
+        ].join("   ·   "),
+      ),
+    );
+    box.append(card);
+  }
+  if (!box.children.length)
+    box.append(
+      el("p", "No matching entries. Choose Add entry to get started."),
+    );
+}
+$("refresh").onclick = () => run($("status"), refresh);
+$("filter").onchange = render;
+$("add").onclick = () => openEntry([]);
+$("instruction").onchange = () => {
+  $("kind").textContent = $("instruction").checked
+    ? "Instruction"
+    : "Medication name";
+  $("title").placeholder = $("instruction").checked ? "Use Dial soap" : "";
+};
+function openEntry(g) {
+  previous = g;
+  const r = g[0];
+  $("heading").textContent = r ? "Edit entry" : "Add entry";
+  $("remove").hidden = !r;
+  $("instruction").checked = !!r?.instruction;
+  $("instruction").onchange();
+  $("title").value = r?.name || "";
+  $("notes").value = r?.description || "";
+  $("times").replaceChildren();
+  labels.forEach((name, i) => {
+    const t = g.find((x) => slot(x.reminder_time) === i)?.reminder_time;
+    const label = el("label", ""),
+      check = el("input", ""),
+      time = el("input", "");
+    check.type = "checkbox";
+    check.checked = !!t;
+    time.type = "time";
+    time.step = "any";
+    time.value = t || defaults[i];
+    time.required = true;
+    time.min = ["00:00", "12:00", "18:00"][i];
+    time.max = ["11:59:59", "17:59:59", "23:59:59"][i];
+    time.setAttribute("aria-label", name + " time");
+    check.onchange = () => (time.disabled = !check.checked);
+    check.onchange();
+    label.append(check, " " + name);
+    const wrap = el("div", "");
+    wrap.append(label, time);
+    $("times").append(wrap);
+  });
+  dates = new Set();
+  for (const x of g)
+    for (
+      let d = parse(x.start_date);
+      iso(d) <= x.end_date;
+      d.setDate(d.getDate() + 1)
+    )
+      dates.add(iso(d));
+  month = r ? parse(r.start_date) : new Date();
+  month.setDate(1);
+  calendar();
+  $("edit").querySelector("output").textContent = "";
+  $("editor").showModal();
+  $("editor").scrollTop = 0;
+}
+function calendar() {
+  $("count").textContent = dates.size + " dates selected";
+  $("month").textContent = month.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+  $("chosen").textContent =
+    ranges().map(rangeText).join(" · ") ||
+    "Select any dates, including across months.";
+  const box = $("days");
+  box.replaceChildren();
+  for (const s of "Su Mo Tu We Th Fr Sa".split(" ")) box.append(el("span", s));
+  for (let i = 0; i < month.getDay(); i++) box.append(el("span", ""));
+  for (
+    let d = new Date(month);
+    d.getMonth() === month.getMonth();
+    d.setDate(d.getDate() + 1)
+  ) {
+    const key = iso(d),
+      b = el("button", d.getDate());
+    b.type = "button";
+    b.setAttribute("aria-label", fmt(key));
+    b.setAttribute("aria-pressed", dates.has(key));
+    b.onclick = () => {
+      dates.has(key) ? dates.delete(key) : dates.add(key);
+      calendar();
+      box
+        .querySelectorAll("button")
+        [parse(key).getDate() - 1].focus({ preventScroll: true });
+    };
+    box.append(b);
+  }
+}
+$("prev").onclick = () => {
+  month.setMonth(month.getMonth() - 1);
+  calendar();
+};
+$("next").onclick = () => {
+  month.setMonth(month.getMonth() + 1);
+  calendar();
+};
+$("clear").onclick = () => {
+  dates.clear();
+  calendar();
+};
+$("cancel").onclick = () => $("editor").close();
+$("editor").oncancel = (e) => {
+  if (busy) e.preventDefault();
+};
+function save(replacement) {
+  run($("edit").querySelector("output"), async () => {
+    await api("/rest/v1/rpc/daydose_save", { previous, replacement });
+    $("editor").close();
+    groups = [];
+    $("entries").replaceChildren();
+    $("filter").selectedIndex = 0;
+    try {
+      await refresh();
+      $("status").textContent = "";
+    } catch (e) {
+      $("status").textContent = "Change saved. Refresh to reload.";
+    }
+  });
+}
+$("remove").onclick = () => {
+  if (confirm("Delete this entire entry and its checkmarks from DayDose?"))
+    save([]);
+};
+$("edit").onsubmit = (e) => {
+  e.preventDefault();
+  const name = $("title").value.trim(),
+    times = [...document.querySelectorAll("input[type=time]:enabled")].map(
+      (x) => x.value,
+    );
+  if (!name || !dates.size || !times.length) {
+    $("edit").querySelector("output").textContent =
+      "Enter a name, select dates and choose at least one time.";
+    return;
+  }
+  if (
+    previous.some((r) =>
+      r.checked_days.some(
+        (d) =>
+          !dates.has(d) ||
+          !times.some((t) => slot(t) === slot(r.reminder_time)),
+      ),
+    ) &&
+    !confirm(
+      "This change removes checked reminders and their checkmarks. Continue?",
+    )
+  )
+    return;
+  save(
+    ranges().flatMap(([start_date, end_date]) =>
+      times.map((reminder_time) => ({
+        name,
+        start_date,
+        end_date,
+        reminder_time,
+        description: $("notes").value,
+        instruction: $("instruction").checked,
+      })),
+    ),
+  );
+};

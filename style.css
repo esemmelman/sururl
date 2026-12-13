@@ -1,0 +1,271 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: #f3f7f6;
+  color: #103e40;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+header,
+.row,
+strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #dce6e3;
+  padding: 18px max(5%, (100% - 940px)/2);
+}
+strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+i {
+  font: 700 30px/38px system-ui;
+  text-align: center;
+  background: #08756b;
+  color: white;
+  width: 38px;
+  border-radius: 13px;
+}
+main {
+  max-width: 940px;
+  width: 92%;
+  margin: 5vh auto;
+}
+#welcome,
+article,
+dialog {
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 14px 48px #174b4610;
+  border: 1px solid #dce6e3;
+  overflow: hidden;
+}
+#welcome {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10vh;
+}
+.art {
+  background: #d8f1e8;
+  padding: 48px 10% 0;
+  display: flex;
+  flex-direction: column;
+}
+svg {
+  margin: auto -12.5% 0;
+  width: 125%;
+}
+small {
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #116e62;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.art h1 {
+  font-size: clamp(36px, 4vw, 52px);
+  line-height: 1.06;
+  margin-top: 24px;
+  letter-spacing: -2px;
+}
+p {
+  color: #536b6d;
+  margin: 10px 0 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#login {
+  padding: 15% 11%;
+  align-self: center;
+}
+h2 {
+  font-size: 28px;
+}
+h3,
+label {
+  font-size: 15px;
+  font-weight: 600;
+}
+label,
+h3 {
+  display: block;
+  margin: 14px 0 6px;
+}
+input,
+textarea,
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #bfd2ce;
+  border-radius: 10px;
+  padding: 10px;
+}
+input,
+textarea,
+#login button {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+input[type="checkbox"] {
+  display: inline;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin: 0;
+  accent-color: #08756b;
+}
+button,
+select {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 16px;
+}
+button:hover {
+  background: #e3f4ef;
+}
+.primary,
+[aria-pressed="true"] {
+  background: #08756b !important;
+  color: white;
+  border-color: #08756b;
+}
+#login button {
+  margin-top: 24px;
+  font-weight: 650;
+  padding: 13px;
+}
+output,
+#remove {
+  color: #ab342f;
+}
+output {
+  display: block;
+  margin-top: 10px;
+}
+article {
+  padding: 22px;
+  margin-top: 14px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+article b {
+  font-size: 20px;
+  min-width: 0;
+}
+em {
+  font-style: normal;
+  font-size: 13px;
+  background: #d9f4ed;
+  padding: 4px 9px;
+  border-radius: 10px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+em.task {
+  background: #ffebc6;
+}
+dialog {
+  width: min(96%, 540px);
+  max-width: none;
+  color: inherit;
+  overflow: auto;
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #06282880;
+}
+#times,
+#days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#times label {
+  margin: 0;
+  font-size: 14px;
+}
+input[type="time"] {
+  padding: 6px;
+  min-width: 0;
+  font-size: 14px;
+}
+#days {
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-top: 10px;
+  gap: 3px;
+}
+#days button {
+  padding: 7px 0;
+  border: 0;
+}
+#days span,
+#chosen {
+  font-size: 14px;
+}
+#chosen {
+  max-height: 80px;
+  overflow: auto;
+}
+@media (max-width: 700px) {
+  #welcome {
+    display: block;
+    margin: 0;
+  }
+  .art {
+    padding: 24px 7% 0;
+  }
+  .art h1 {
+    font-size: 32px;
+    margin-top: 10px;
+  }
+  .art br {
+    display: none;
+  }
+  .art br:after {
+    content: " ";
+  }
+  .art p {
+    margin-bottom: 0;
+  }
+  svg {
+    width: 116.3%;
+    margin: 0 -8.15%;
+    height: 100px;
+    object-fit: cover;
+  }
+  #login {
+    padding: 24px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  dialog {
+    padding: 13px;
+  }
+  button {
+    padding: 9px;
+  }
+  #times label {
+    font-size: 12px;
+  }
+}
