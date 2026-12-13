@@ -184,9 +184,6 @@ $("refresh").onclick = () => run($("status"), refresh);
 $("filter").onchange = render;
 $("add").onclick = () => openEntry([]);
 $("instruction").onchange = () => {
-  $("kind").textContent = $("instruction").checked
-    ? "Instruction"
-    : "Medication name";
   $("title").placeholder = $("instruction").checked ? "Use Dial soap" : "";
 };
 function openEntry(g) {
