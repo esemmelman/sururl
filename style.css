@@ -220,6 +220,9 @@ dialog::backdrop {
   border-left: 1px solid #dce6e3;
   min-height: 40px;
 }
+#times > div:first-child > label:first-child {
+  margin-right: 6px;
+}
 #times span, #times input[type="time"] {
   grid-column: 1 / -1;
 }
@@ -248,6 +251,9 @@ dialog::backdrop {
     align-items: center;
     align-content: center;
     gap: 4px;
+  }
+  #times > div:first-child {
+    grid-template-columns: 1fr 54px minmax(110px, 1fr);
   }
   #times span, #times input[type="time"] {
     grid-column: 3;
