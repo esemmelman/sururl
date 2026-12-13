@@ -18,7 +18,11 @@ async function api(path, data) {
     session = await api("/auth/v1/token?grant_type=refresh_token", {
       refresh_token: session.refresh_token,
     });
-  const headers = { apikey, "Content-Type": "application/json" };
+  const headers = {
+    apikey,
+    "X-Client-Info": "daydose/1.2",
+    "Content-Type": "application/json",
+  };
   if (!auth) headers.Authorization = "Bearer " + session.access_token;
   const r = await fetch(base + path, {
     headers,
@@ -71,9 +75,10 @@ $("login").onsubmit = (e) => {
   });
 };
 $("logout").onclick = () => location.reload();
-const labels = ["Morning", "Afternoon", "Night"],
-  defaults = ["09:00", "14:00", "20:00"];
+const labels = ["Morning", "Afternoon", "Night"];
 const slot = (t) => (t < "12:00" ? 0 : t < "18:00" ? 1 : 2);
+const periodOf = (r) => (r.reminder_time ? slot(r.reminder_time) : r.period);
+const timeKey = (r) => r.reminder_time || labels[r.period];
 const iso = (d) =>
   [
     d.getFullYear(),
@@ -122,14 +127,14 @@ async function refresh() {
   }
   // Android can edit one reminder independently. Only combine complete schedules.
   groups = [...map.values()].flatMap((g) => {
-    const times = new Set(g.map((r) => r.reminder_time)),
+    const times = new Set(g.map(timeKey)),
       spans = new Set(g.map((r) => [r.start_date, r.end_date].join()));
     const unique = new Set(
-      g.map((r) => [r.start_date, r.end_date, r.reminder_time].join()),
+      g.map((r) => [r.start_date, r.end_date, timeKey(r)].join()),
     );
     return unique.size === g.length &&
       times.size * spans.size === g.length &&
-      new Set([...times].map(slot)).size === times.size
+      new Set(g.map(periodOf)).size === times.size
       ? [g]
       : g.map((r) => [r]);
   });
@@ -165,9 +170,8 @@ function render() {
           ...new Set(
             g.map(
               (x) =>
-                labels[slot(x.reminder_time)] +
-                " " +
-                x.reminder_time.slice(0, 5),
+                labels[periodOf(x)] +
+                (x.reminder_time ? " " + x.reminder_time.slice(0, 5) : ""),
             ),
           ),
         ].join("   ·   "),
@@ -197,15 +201,16 @@ function openEntry(g) {
   $("notes").value = r?.description || "";
   $("times").replaceChildren();
   labels.forEach((name, i) => {
-    const t = g.find((x) => slot(x.reminder_time) === i)?.reminder_time;
+    const row = g.find((x) => periodOf(x) === i),
+      t = row?.reminder_time;
     const label = el("label", ""),
       check = el("input", ""),
       time = el("input", "");
     check.type = "checkbox";
-    check.checked = !!t;
+    check.checked = !!row;
     time.type = "time";
     time.step = "any";
-    time.value = t || defaults[i];
+    time.value = t || "";
     time.required = true;
     time.min = ["00:00", "12:00", "18:00"][i];
     time.max = ["11:59:59", "17:59:59", "23:59:59"][i];
@@ -213,15 +218,12 @@ function openEntry(g) {
     const custom = el("input", "");
     custom.type = "checkbox";
     custom.setAttribute("aria-label", "Set " + name + " time");
-    custom.checked = !!t && time.value !== defaults[i];
+    custom.checked = !!t;
     const toggle = el("label", "");
     toggle.append(custom, " Time");
-    const hint = el("span", "Default " + defaults[i]);
     function updateTime() {
-      time.disabled = !check.checked;
-      time.hidden = !custom.checked;
-      hint.hidden = !check.checked || custom.checked;
-      if (!custom.checked) time.value = defaults[i];
+      time.disabled = time.hidden = !custom.checked;
+      if (!custom.checked) time.value = "";
     }
     check.onchange = () => {
       if (!check.checked) custom.checked = false;
@@ -235,7 +237,7 @@ function openEntry(g) {
     updateTime();
     label.append(check, " " + name);
     const wrap = el("div", "");
-    wrap.append(label, toggle, hint, time);
+    wrap.append(label, toggle, time);
     $("times").append(wrap);
   });
   dates = new Set();
@@ -324,20 +326,21 @@ $("remove").onclick = () => {
 $("edit").onsubmit = (e) => {
   e.preventDefault();
   const name = $("title").value.trim(),
-    times = [...document.querySelectorAll("input[type=time]:enabled")].map(
-      (x) => x.value,
-    );
+    times = [...$("times").children].flatMap((wrap, period) => {
+      const [check, custom, time] = wrap.querySelectorAll("input");
+      return check.checked
+        ? [custom.checked ? { reminder_time: time.value } : { period }]
+        : [];
+    });
   if (!name || !dates.size || !times.length) {
     $("edit").querySelector("output").textContent =
-      "Enter a name, select dates and choose at least one time.";
+      "Enter a name, select dates and choose at least one period.";
     return;
   }
   if (
     previous.some((r) =>
       r.checked_days.some(
-        (d) =>
-          !dates.has(d) ||
-          !times.some((t) => slot(t) === slot(r.reminder_time)),
+        (d) => !dates.has(d) || !times.some((t) => periodOf(t) === periodOf(r)),
       ),
     ) &&
     !confirm(
@@ -347,11 +350,11 @@ $("edit").onsubmit = (e) => {
     return;
   save(
     ranges().flatMap(([start_date, end_date]) =>
-      times.map((reminder_time) => ({
+      times.map((selection) => ({
         name,
         start_date,
         end_date,
-        reminder_time,
+        ...selection,
         description: $("notes").value,
         instruction: $("instruction").checked,
       })),
