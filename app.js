@@ -213,13 +213,32 @@ function openEntry(g) {
     time.min = ["00:00", "12:00", "18:00"][i];
     time.max = ["11:59:59", "17:59:59", "23:59:59"][i];
     time.setAttribute("aria-label", name + " time");
+    const custom = el("input", "");
+    custom.type = "checkbox";
+    custom.setAttribute("aria-label", "Set " + name + " time");
+    custom.checked = !!t && time.value !== defaults[i];
+    const toggle = el("label", "");
+    toggle.append(custom, " Time");
+    const hint = el("span", "Default " + defaults[i]);
+    function updateTime() {
+      time.disabled = !check.checked;
+      time.hidden = !custom.checked;
+      hint.hidden = !check.checked || custom.checked;
+      if (!custom.checked) time.value = defaults[i];
+    }
     check.onchange = () => {
-      time.hidden = time.disabled = !check.checked;
+      if (!check.checked) custom.checked = false;
+      updateTime();
     };
-    check.onchange();
+    custom.onchange = () => {
+      if (custom.checked) check.checked = true;
+      updateTime();
+      if (custom.checked) time.focus();
+    };
+    updateTime();
     label.append(check, " " + name);
     const wrap = el("div", "");
-    wrap.append(label, time);
+    wrap.append(label, toggle, hint, time);
     $("times").append(wrap);
   });
   dates = new Set();

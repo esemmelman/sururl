@@ -201,6 +201,20 @@ dialog::backdrop {
 }
 #times {
   margin-top: 16px;
+  grid-template-columns: 1fr;
+}
+#times > div {
+  display: grid;
+  grid-template-columns: 1fr 70px minmax(115px, 1fr);
+  align-items: center;
+  min-height: 40px;
+}
+#times span {
+  color: #536b6d;
+  font-size: 13px;
+}
+#times input[type="time"] {
+  margin: 0;
 }
 #times label {
   margin: 0;
