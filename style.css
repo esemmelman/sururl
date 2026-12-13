@@ -184,7 +184,7 @@ em.task {
   background: #ffebc6;
 }
 dialog {
-  width: min(96%, 540px);
+  width: min(96%, 820px);
   max-width: none;
   color: inherit;
   overflow: auto;
@@ -199,15 +199,29 @@ dialog::backdrop {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
-#times {
+.options {
   margin-top: 16px;
-  grid-template-columns: 1fr;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 20px;
+}
+.options label {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
 }
 #times > div {
   display: grid;
-  grid-template-columns: 1fr 70px minmax(115px, 1fr);
-  align-items: center;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: start;
+  gap: 6px 10px;
+  border-left: 1px solid #dce6e3;
   min-height: 40px;
+}
+#times span, #times input[type="time"] {
+  grid-column: 1 / -1;
 }
 #times span {
   color: #536b6d;
@@ -216,9 +230,28 @@ dialog::backdrop {
 #times input[type="time"] {
   margin: 0;
 }
-#times label {
-  margin: 0;
-  font-size: 14px;
+@media (max-width: 780px) {
+  .options {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #times > div {
+    border: none;
+  }
+}
+@media (max-width: 560px) {
+  #times {
+    grid-template-columns: 1fr;
+  }
+  #times > div {
+    grid-template-columns: 1fr 60px minmax(110px, 1fr);
+    align-items: center;
+    align-content: center;
+    gap: 4px;
+  }
+  #times span, #times input[type="time"] {
+    grid-column: 3;
+  }
 }
 input[type="time"] {
   padding: 6px;

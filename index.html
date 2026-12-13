@@ -80,12 +80,14 @@
         <h2 id="heading"></h2>
         <button type="button" id="cancel" aria-label="Close">✕</button>
       </div>
-      <label><input type="checkbox" id="instruction" /> Instruction</label>
       <label
         ><span id="kind">Medication name</span
         ><input id="title" autofocus required maxlength="120"
       /></label>
-      <div id="times"></div>
+      <div class="options">
+        <label><input type="checkbox" id="instruction" /> Instruction</label>
+        <div id="times"></div>
+      </div>
       <div class="row">
         <h3 id="count"></h3>
         <button type="button" id="clear">Clear dates</button>
