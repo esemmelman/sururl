@@ -199,6 +199,9 @@ dialog::backdrop {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
+#times {
+  margin-top: 16px;
+}
 #times label {
   margin: 0;
   font-size: 14px;

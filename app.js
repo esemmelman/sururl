@@ -213,7 +213,9 @@ function openEntry(g) {
     time.min = ["00:00", "12:00", "18:00"][i];
     time.max = ["11:59:59", "17:59:59", "23:59:59"][i];
     time.setAttribute("aria-label", name + " time");
-    check.onchange = () => (time.disabled = !check.checked);
+    check.onchange = () => {
+      time.hidden = time.disabled = !check.checked;
+    };
     check.onchange();
     label.append(check, " " + name);
     const wrap = el("div", "");

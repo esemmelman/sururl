@@ -83,16 +83,8 @@
       <label><input type="checkbox" id="instruction" /> Instruction</label>
       <label
         ><span id="kind">Medication name</span
-        ><input id="title" required maxlength="120"
+        ><input id="title" autofocus required maxlength="120"
       /></label>
-      <label
-        >Notes (optional)<textarea
-          id="notes"
-          maxlength="2000"
-          rows="2"
-        ></textarea>
-      </label>
-      <h3>Reminder times</h3>
       <div id="times"></div>
       <div class="row">
         <h3 id="count"></h3>
@@ -105,6 +97,9 @@
       </div>
       <div id="days"></div>
       <p id="chosen"></p>
+      <label>Notes (optional)
+        <textarea id="notes" maxlength="2000" rows="2"></textarea>
+      </label>
       <output></output>
       <div class="row">
         <button type="button" id="remove">Delete</button
